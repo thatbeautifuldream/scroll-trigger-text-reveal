@@ -2,33 +2,50 @@ import { motion, MotionValue, useScroll, useTransform } from 'motion/react'
 import { useRef } from 'react'
 
 type TWordComponentProps = {
-  paragraph: string
+  lines: string[]
+  startOffset?: number
+  endOffset?: number
 }
 
-export default function WordComponent({ paragraph }: TWordComponentProps) {
-  const container = useRef<HTMLParagraphElement>(null)
+export default function WordComponent({ lines, startOffset = 0.9, endOffset = 0.25 }: TWordComponentProps) {
+  const container = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
     target: container,
-    offset: ['start 0.9', 'start 0.25'],
+    offset: [`start ${startOffset}`, `start ${endOffset}`],
   })
 
-  const words = paragraph.split(' ')
+  const totalWords = lines.filter(line => line !== '').reduce((acc, line) => acc + line.split(' ').length, 0)
+  let wordIndex = 0
 
   return (
-    <p
+    <div
       ref={container}
-      className="flex flex-wrap text-6xl leading-none p-10 max-w-screen-xl text-white"
+      className="flex flex-col text-6xl leading-tight p-10 max-w-screen-xl text-white font-medium"
     >
-      {words.map((word, i) => {
-        const start = i / words.length
-        const end = start + 1 / words.length
+      {lines.map((line, lineIdx) => {
+        if (line === '') {
+          return <span key={lineIdx} className="h-4" />
+        }
+
+        const words = line.split(' ')
+        const lineWords = words.map((word, i) => {
+          const currentWordIndex = wordIndex++
+          const start = currentWordIndex / totalWords
+          const end = start + 1 / totalWords
+          return (
+            <Word key={`${lineIdx}-${i}`} progress={scrollYProgress} range={[start, end]}>
+              {word}
+            </Word>
+          )
+        })
+
         return (
-          <Word key={i} progress={scrollYProgress} range={[start, end]}>
-            {word}
-          </Word>
+          <div key={lineIdx} className="flex flex-wrap">
+            {lineWords}
+          </div>
         )
       })}
-    </p>
+    </div>
   )
 }
 
